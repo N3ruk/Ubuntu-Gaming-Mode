@@ -9,7 +9,7 @@
 **Steam a pantalla completa, con mando y sin dejar Ubuntu.**
 
 Ubuntu Gaming Mode (UGM) es gratuito y de código abierto. Añade a Ubuntu Desktop
-una sesión de juego con la interfaz de consola de Steam (Big Picture) y Gamescope.
+una sesión de juego inspirada en SteamOS, con Steam Big Picture y Gamescope.
 Juega desde el sofá y vuelve a tu escritorio habitual cuando quieras, sin cambiar
 de sistema operativo.
 
@@ -23,14 +23,24 @@ de sistema operativo.
 2. **Instala UGM:** descarga el archivo `.deb` y `SHA256SUMS` de la misma versión y sigue la [guía de instalación](docs/es/instalacion.md). Los complementos de Decky son opcionales.
 3. **Entra en Gaming Mode:** abre **Volver a Gaming Mode** desde Ubuntu. Para salir, elige **Cambiar al escritorio** en Steam.
 
-## Novedades de 2.8.7
+## Qué puedes hacer con UGM
 
-UGM Spotify opcional para Decky, compatibilidad del actualizador con una nueva
-versión de Steam y mejoras de mando para el volumen y el panel táctil del
-DualShock 4. [Ver los cambios respecto a 2.8.6](CHANGELOG_es.md#287-1--2026-12-21).
+- **Jugar desde el sofá.** Cambia entre Gaming Mode y el escritorio; ajusta el volumen HDMI/DisplayPort con el mando en las versiones compatibles de Steam y usa el panel táctil del DualShock 4 como ratón al volver al escritorio.
+- **Aprovechar tu pantalla.** HDR y frecuencia de refresco variable (VRR) en equipos compatibles. El despertar por mando Bluetooth y el sombreado de tasa variable (VRS) son opciones adicionales; VRS depende de la GPU y del juego.
+- **Controlar Spotify desde Gaming Mode.** El complemento **UGM Spotify** para Decky es independiente de UGM Options. Con Spotify instalado, controla la reproducción, las pistas, el modo aleatorio y el volumen.
+
+### UGM Options · cuatro herramientas en un solo complemento de Decky
+
+| Herramienta | Para qué sirve |
+| --- | --- |
+| **Sharp Filter** | Elige **SGSR** (Snapdragon Game Super Resolution), **AMD FSR** o **NVIDIA NIS** para escalar y dar nitidez cuando el juego se muestra a mayor resolución. |
+| **Downsampling** | Ajusta la nitidez al reducir una imagen renderizada por encima de la resolución de pantalla, por ejemplo, de 4K a 1440p. Es un filtro propio de UGM para Gamescope, distinto de los filtros de escalado. |
+| **Video Output** | Elige en qué pantalla se muestra Gaming Mode sin volver al escritorio. |
+| **Non-Steam** | Añade accesos directos a juegos y aplicaciones externos en la biblioteca de Steam, con Proton opcional para ejecutables de Windows. |
 
 ---
 
+[Historial de cambios](CHANGELOG_es.md) ·
 [Problemas conocidos](docs/es/problemas-conocidos.md) ·
 [Desinstalación](docs/es/desinstalacion-y-rollback.md) ·
 [Desarrollo](docs/es/desarrollo.md) ·
