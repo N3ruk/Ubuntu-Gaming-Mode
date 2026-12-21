@@ -88,6 +88,11 @@ The package provides:
 
 UGM uses AccountsService to select the session for the next GDM login.
 
+```text
+GNOME desktop ──(launcher + confirmation)──▶ GDM ──▶ Gaming Mode
+Gaming Mode ──────(return to desktop)──────▶ GDM ──▶ GNOME desktop
+```
+
 The Desktop → Gaming launcher:
 
 1. verifies it is running from the configured desktop session;

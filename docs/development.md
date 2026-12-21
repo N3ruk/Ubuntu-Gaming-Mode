@@ -64,10 +64,11 @@ requires a new package and checksum; do not silently reuse the old checksum.
   do not change previously downloaded packages.
 - Do not commit local captures, build directories, user data or credentials.
 
-## 2.8.6 assembly
+<a name="286-assembly"></a>
 
-The release gate is `packaging/release-2.8.6.json`. It controls the package version
-and build availability. The recipe rebuilds the native read-only video reader and assembles
+## Version-specific assembly
+
+The recipe reads the version from `packaging/DEBIAN/control` and checks its release manifest ([2.8.7](../packaging/release-2.8.7.json), [2.8.6](../packaging/release-2.8.6.json)) before staging the package. The recipe rebuilds the native read-only video reader and assembles
 UGM Options from its four versioned module inputs; the generated master tree is
 not a second source of truth. Frontend bundles are versioned alongside TypeScript
 sources/lockfiles for Video Output and Non-Steam. Native build prerequisites:

@@ -6,6 +6,15 @@
 
 **English** | [Español](es/README.md) · [Project home](../README.md)
 
+**What would you like to do?**
+
+| If you want to… | Start here |
+| --- | --- |
+| Install or upgrade | [Installation guide](installation.md) |
+| Configure filters, displays or add-ons | [Features and add-ons](#features-and-releases) |
+| Fix a problem or undo an installation | [Known issues](known-issues.md) · [Uninstall and restore](uninstall-and-rollback.md) |
+| Explore the code or build the package | [Architecture and development](#understand-and-build) |
+
 ## Install and use
 
 - [Install, upgrade and configure](installation.md)
@@ -15,6 +24,8 @@
 ## Features and releases
 
 - [UGM 2.8 feature guides](ugm-2.8/README.md): filters, Decky, controller wake and VRS.
+- [Decky: UGM Options and UGM Spotify](ugm-2.8/decky.md) · [Downsampling sharpening](ugm-2.8/downsampling.md)
+- [Controller wake](ugm-2.8/usb-wake.md) · [VRS and compatibility](ugm-2.8/vrs.md)
 - [What’s new in UGM 2.8.7](../CHANGELOG.md#287-1--2026-12-21)
 - [Changes in 2.8.6](ugm-2.8.6/README.md) · [Changes in 2.8.5](ugm-2.8.5/README.md)
 
@@ -32,6 +43,7 @@
 These documents preserve the scope or verification of an **older version**;
 they are not current installation instructions or proof for 2.8.
 
+- **2.8.5:** [Preparation](ugm-2.8.5-preparation.md) · [Verification](ugm-2.8.5/VERIFICATION.md).
 - **2.5:** [package manifest](package-manifest-2.5.0-5.md),
   [release/build record](release-record-2.5.md),
   [VRS and display behavior](vrs-and-steamos-capabilities-2.5.md),

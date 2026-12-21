@@ -88,6 +88,11 @@ El paquete proporciona:
 
 UGM utiliza AccountsService para seleccionar la sesión del siguiente login de GDM.
 
+```text
+Escritorio GNOME ──(lanzador + confirmación)──▶ GDM ──▶ Gaming Mode
+Gaming Mode ──────(volver al escritorio)─────▶ GDM ──▶ Escritorio GNOME
+```
+
 El lanzador Desktop → Gaming:
 
 1. comprueba que se está ejecutando desde la sesión de escritorio configurada;

@@ -2,6 +2,8 @@
 
 [English](../../ugm-2.8.5/README.md) | **Español** · [Documentación](../README.md)
 
+> Guía de esta versión. Para instalar la versión vigente, consulta la [guía de instalación](../instalacion.md).
+
 Paquete **2.8.5-1**, Ubuntu **26.04 amd64**. Esta página describe cambios desde
 2.8.3-2. Gamescope, VRS, Bluetooth y el tema de iconos ya existentes se documentan
 en el [resumen 2.8](../ugm-2.8/README.md); no son novedades de esta release.

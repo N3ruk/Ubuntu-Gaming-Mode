@@ -2,7 +2,7 @@
 
 **English** | [Español](../es/ugm-2.8/README.md) · [Documentation index](../README.md)
 
-The current package is `2.8.5-1`. This page describes the 2.8 changes from
+This historical overview covers the series through **2.8.5-1**. For the current package, see the [installation guide](../installation.md). This page describes the 2.8 changes from
 2.5.0-5; the component pages distinguish tests from hardware observations.
 
 | Area | Change | Details |
@@ -37,7 +37,7 @@ preserved during that import.
   through a real suspend. Firmware and device behavior matter.
 - For 2.8.2-1, 84 automated tests and an isolated icon-theme activation and
   rollback test passed.
-- The current release `.deb` and `SHA256SUMS` are available on
+- The 2.8.5-1 `.deb` and `SHA256SUMS` are available on
   [GitHub](https://github.com/N3ruk/Ubuntu-Gaming-Mode/releases/tag/v2.8.5-1).
   `dist/` is a local build-output directory, not source tracked in Git.
 

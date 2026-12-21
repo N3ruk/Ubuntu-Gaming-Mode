@@ -2,6 +2,8 @@
 
 [English](../../ugm-2.8.6/README.md) | **Español** · [Documentación](../README.md)
 
+> Guía de esta versión. Para instalar la versión vigente, consulta la [guía de instalación](../instalacion.md).
+
 Paquete **2.8.6-1**, Ubuntu **26.04 amd64**. Cambios respecto a 2.8.5:
 
 - Añadir compatibilidad con el cliente Steam **1794536281** y su nueva API nativa de actualización, conservando el soporte de **1792618285**.

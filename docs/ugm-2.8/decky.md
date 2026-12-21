@@ -6,6 +6,14 @@ From **2.8.5-1**, the installer offers **Decky Loader** and **UGM Options**: one
 entry for Sharp Filter, Downsampling, Video Output and Non-Steam. These are
 separate optional prompts, off by default on fresh installations.
 
+| What you want to do | What to enable |
+| --- | --- |
+| Use Decky add-ons | **Decky Loader** if it is not already installed. |
+| Adjust sharpness, choose a screen or add shortcuts | **UGM Options**: Sharp Filter, Downsampling, Video Output and Non-Steam. |
+| Control music in Gaming Mode | **UGM Spotify**, a separate add-on. You need the Spotify client installed. |
+
+To revisit these options after installation, run `sudo dpkg-reconfigure ubuntu-gaming-mode`.
+
 [Functions, migration and limits](../ugm-2.8.5/README.md) ·
 [Master source](../../integrations/decky/ugm-options/README.md).
 
@@ -16,7 +24,7 @@ and runs it with umask 022. Network access, curl and jq are needed; the download
 Decky release depends on upstream at installation time. Failure warns without
 aborting UGM. Retry with `sudo dpkg-reconfigure ubuntu-gaming-mode`.
 
-The package ships only the master with nested engines and licenses. Settings and
+UGM Options ships with its nested engines and licenses. Since **2.8.7-1**, the package also includes **UGM Spotify**, with its own default-off prompt. Both add-ons need Decky, but Spotify does not require UGM Options or install the Spotify client. Settings and
 unrelated plugins are preserved; failed migration rolls back plugin folders.
 UGM removal does not delete plugin settings. Earlier 2.8 releases used standalone
 entries; see their changelog for historical behavior.
