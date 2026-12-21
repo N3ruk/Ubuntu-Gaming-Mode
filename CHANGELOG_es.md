@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | **Español**
 
+## 2.8.7-1 — 2026-12-21
+
+- **UGM Spotify 1.0.0:** complemento opcional de Decky, independiente de UGM Options. Controla la reproducción, las pistas, el modo aleatorio y el volumen desde Gaming Mode con el cliente de Spotify instalado.
+- **Actualizador de Steam:** compatibilidad con la versión **1797451042** del cliente desde Big Picture.
+- **Atajos con mando:** **PS + arriba/abajo** ajusta el volumen HDMI o DisplayPort en las versiones compatibles de Steam. Se corrige el atajo del teclado virtual de Steam en su interfaz anterior compatible.
+- **Panel táctil del DualShock 4:** evita movimientos involuntarios del ratón en Gaming Mode. Al volver al escritorio, el panel táctil vuelve a mover el cursor sin pulsar **PS**.
+
 ## 2.8.6-1 — 2026-11-22
 
 - Añadir compatibilidad con el cliente Steam **1794536281** y su nueva API nativa de actualización, conservando el soporte de **1792618285**.

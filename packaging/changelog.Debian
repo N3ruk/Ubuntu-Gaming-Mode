@@ -1,3 +1,14 @@
+ubuntu-gaming-mode (2.8.7-1) unstable; urgency=medium
+
+  * Add UGM Spotify 1.0.0 as an optional standalone Decky plugin.
+  * Add a separate bilingual installer prompt and read-only plugin diagnostics.
+  * Support Steam client build 1797451042 in the Big Picture updater.
+  * Include HDMI/DisplayPort volume shortcuts and DualShock 4 touchpad
+    mouse isolation in the UGM session. Release the touchpad on exit so it
+    can move the desktop pointer without pressing PS.
+
+ -- N3ruk <csz_11@hotmail.com>  Tue, 08 Dec 2026 14:00:00 +0100
+
 ubuntu-gaming-mode (2.8.6-1) unstable; urgency=medium
 
   * Support the newer Steam client updater API and pinned client build 1794536281.

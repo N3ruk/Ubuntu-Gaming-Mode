@@ -1,8 +1,9 @@
 # UGM Steam client update hook
 
-Runtime source included in **UGM 2.8.6-1**, independent of Decky and the other hook.
-Requires Node.js >=22 and native Steam builds **1792618285** or **1794536281**, with pinned hashes
-and per-build API contracts. Unknown clients are rejected. No Steam files are patched.
+Independent of Decky and the other hook. Requires Node.js >=22.
+This checkout supports native Steam builds **1792618285**, **1794536281** and **1797451042**
+with pinned hashes and per-build API contracts. Build 1797451042 pins the split UI bundle
+instead of `sp.js`. Unknown clients are rejected. No Steam files are patched.
 
 The newer steamrt64 profile uses `GetRecheckUpdateTypes` and the separate
 apply/recheck/callback arguments. Only CLIENT=1 is applied; OS/BIOS recheck lists

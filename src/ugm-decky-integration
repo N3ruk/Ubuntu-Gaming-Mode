@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Optional Decky setup and transactional migration to UGM Options."""
+"""Optional Decky setup and transactional installation of the UGM plugins."""
 from __future__ import annotations
 
 import hashlib
@@ -22,7 +22,11 @@ SCRIPT_URL = (
     + SCRIPT_COMMIT + "/cli/install_release.sh"
 )
 PAYLOAD = Path("/usr/share/ubuntu-gaming-mode/decky-plugins")
-NAMES = ("ugm-options",)
+LABELS = {"ugm-options": "UGM Options", "ugm-spotify": "UGM Spotify"}
+NAMES = tuple(LABELS)
+SPOTIFY_FILES = ("main.py", "plugin.json", "package.json", "dist/index.js")
+# Only the exact package.json from the validated development ZIP is migratable.
+SPOTIFY_DEV_PACKAGE_SHA = "d85a94b9269ee76eba8247a15d44921f07d714e173cd80bbf57a100899db2ac6"
 LEGACY = {
     "sharp-filter-selector": "Sharp Filter Selector",
     "ugm-downsampling-sharpener": "UGM Downsampling Sharpener",
@@ -32,12 +36,36 @@ LEGACY = {
 EXECUTABLES = {"modules/video/dist/ugm-active-display"}
 
 
+def regular_payload_path(base: Path, entry: str) -> Path:
+    relative = Path(entry)
+    if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+        raise ValueError("Invalid payload path")
+    path = base
+    for part in relative.parts[:-1]:
+        path = path / part
+        if not safe_dir(path):
+            raise ValueError("Unsafe payload directory: " + entry)
+    path = path / relative.name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Unsafe or missing payload file: " + entry)
+    return path
+
+
 def payload_files(name: str) -> tuple[str, ...]:
-    if name != "ugm-options":
-        raise ValueError("Only UGM Options is distributed")
+    if name not in NAMES:
+        raise ValueError("Unknown UGM plugin")
     source = PAYLOAD / name
     if not safe_dir(source):
-        raise ValueError("Unsafe master payload")
+        raise ValueError("Unsafe plugin payload")
+    if name == "ugm-spotify":
+        paths = {entry: regular_payload_path(source, entry) for entry in SPOTIFY_FILES}
+        identity = json.loads(paths["plugin.json"].read_text())
+        package = json.loads(paths["package.json"].read_text())
+        if (not isinstance(identity, dict) or not isinstance(package, dict)
+                or identity.get("name") != LABELS[name] or identity.get("flags") != []
+                or package.get("name") != name or package.get("version") != "1.0.0"):
+            raise ValueError("Unexpected Spotify identity, privileges or version")
+        return SPOTIFY_FILES
     manifest = json.loads((source / "manifest.json").read_text())
     hashes = manifest["sha256"]
     required = {"main.py", "backend.py", "worker.py", "modules.json", "plugin.json",
@@ -152,7 +180,7 @@ def loader_state() -> str:
 def legacy_plugins(plugins: Path) -> list[Path]:
     found = []
     for path in plugins.iterdir():
-        if path.name == "ugm-options":
+        if path.name in NAMES:
             continue
         if path.is_symlink():
             if path.name in LEGACY:
@@ -171,20 +199,39 @@ def legacy_plugins(plugins: Path) -> list[Path]:
     return sorted(found)
 
 
-def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
-    """Stage outside plugins, stop Loader, migrate and publish with rollback.
+def spotify_current(target: Path, source: Path) -> bool:
+    """Accept an exact production copy, or the pinned 0.2.2 with identical code."""
+    current = True
+    for entry in SPOTIFY_FILES:
+        path = regular_payload_path(target, entry)
+        expected = (source / entry).read_bytes()
+        if path.stat().st_size != len(expected):
+            raise ValueError("Existing Spotify copy is different; preserved for manual review")
+        contents = path.read_bytes()
+        if contents == expected:
+            continue
+        if entry == "package.json" and hashlib.sha256(contents).hexdigest() == SPOTIFY_DEV_PACKAGE_SHA:
+            current = False
+        else:
+            raise ValueError("Existing Spotify copy is different; preserved for manual review")
+    return current
 
-    Removed code is archived outside Decky's discovery tree. Settings never move.
-    All master code is root-owned because its broker runs privileged.
+
+def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
+    """Stage outside plugins, stop Loader, publish and roll back on failure.
+
+    Replaced code is archived outside Decky's discovery tree. Settings never move.
+    Only UGM Options retires legacy plugins. All shipped code is root-owned.
     """
     staging = archive = None
     moved = []
     published = False
     was_active = False
     stopped = False
-    target = home / "homebrew/plugins/ugm-options"
     try:
         files = payload_files(name)  # Must validate *before* touching old plugins.
+        label = LABELS[name]
+        source = PAYLOAD / name
         root = home / "homebrew"
         plugins = root / "plugins"
         for parent in (root, plugins):
@@ -194,20 +241,25 @@ def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
                 parent.mkdir(mode=0o755)
                 parent.chmod(0o755)
                 os.chown(parent, uid, gid)
-        # Never overwrite a custom or linked master.
+        target = plugins / name
+        # Never overwrite a custom or linked installation.
         if os.path.lexists(target):
             if not safe_dir(target):
-                raise ValueError("Unsafe existing master")
-            if json.loads((target / "plugin.json").read_text()).get("name") != "UGM Options":
-                raise ValueError("Existing master identity is unknown")
-            known = json.loads((target / "manifest.json").read_text())["sha256"]
-            if any(not (target / n).is_file() or (target / n).is_symlink() or
-                   hashlib.sha256((target / n).read_bytes()).hexdigest() != d
-                   for n, d in known.items()):
-                raise ValueError("Existing master modified; preserved for manual review")
-        old = legacy_plugins(plugins)
+                raise ValueError("Unsafe existing plugin")
+            if name == "ugm-spotify":
+                if spotify_current(target, source):
+                    say(label + " 1.0.0 ya está instalado y coincide con el paquete.")
+                    return True
+            else:
+                if json.loads(regular_payload_path(target, "plugin.json").read_text()).get("name") != label:
+                    raise ValueError("Existing master identity is unknown")
+                known = json.loads(regular_payload_path(target, "manifest.json").read_text())["sha256"]
+                if any(hashlib.sha256(regular_payload_path(target, n).read_bytes()).hexdigest() != d
+                       for n, d in known.items()):
+                    raise ValueError("Existing master modified; preserved for manual review")
+        old = legacy_plugins(plugins) if name == "ugm-options" else []
         # Root-owned private transaction/archive outside plugins: no watcher staging.
-        state = root / "ugm-options-migration"
+        state = root / (name + "-migration")
         if os.path.lexists(state) and (not safe_dir(state) or state.stat().st_uid != os.geteuid()):
             raise ValueError("Unsafe migration state directory")
         state.mkdir(mode=0o700, exist_ok=True)
@@ -216,7 +268,6 @@ def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             staging = Path(tempfile.mkdtemp(prefix="stage-", dir=state))
             staging.chmod(0o755)
-            source = PAYLOAD / name
             for entry in files:
                 dest = staging / entry
                 dest.parent.mkdir(parents=True, exist_ok=True)
@@ -243,9 +294,9 @@ def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
             if was_active and not service("start"):
                 raise RuntimeError("Decky failed to restart")
             (archive / "migration.json").write_text(json.dumps({
-                "installed": "ugm-options", "retired": [p.name for _, p in moved],
+                "installed": name, "retired": [p.name for _, p in moved],
                 "settings_preserved": True, "loader_was_active": was_active}, indent=2))
-            say("UGM Options instalado; retirados: " + (", ".join(p.name for p in old) or "ninguno"))
+            say(label + " instalado; retirados: " + (", ".join(p.name for p in old) or "ninguno"))
             say("Ajustes conservados; código anterior fuera de plugins/: " + str(archive))
             return True
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
@@ -253,7 +304,7 @@ def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
         if stopped:
             if published:
                 service("stop")
-                target.rename(archive / "failed-master")
+                target.rename(archive / ("failed-" + name))
             for retired, original in reversed(moved):
                 retired.rename(original)
             if was_active and not service("start"):
@@ -265,11 +316,12 @@ def install_plugin(home: Path, name: str, uid: int, gid: int) -> bool:
 
 
 def main() -> int:
-    if len(sys.argv) != 4 or os.geteuid() != 0:
-        print("uso: ugm-decky-integration USUARIO LOADER OPTIONS (0/1, root)", file=sys.stderr)
+    if len(sys.argv) not in (4, 5) or os.geteuid() != 0:
+        print("uso: ugm-decky-integration USUARIO LOADER OPTIONS [SPOTIFY] (0/1, root)", file=sys.stderr)
         return 2
-    username, loader, options = sys.argv[1:]
-    if loader not in ("0", "1") or options not in ("0", "1"):
+    username, loader, options = sys.argv[1:4]
+    spotify = sys.argv[4] if len(sys.argv) == 5 else "0"
+    if any(flag not in ("0", "1") for flag in (loader, options, spotify)):
         return 2
     try:
         account = pwd.getpwnam(username)
@@ -280,16 +332,18 @@ def main() -> int:
     if account.pw_uid == 0 or not home.is_absolute() or not safe_dir(home):
         say("Directorio personal o usuario UGM no válido.")
         return 1
-    if loader == options == "0":
+    if loader == options == spotify == "0":
         return 0
     if loader == "1" and not install_loader(home, username):
         return 1
     if not loader_present(home) or not prepare_loader_permissions(home):
         say("Decky Loader no disponible; no se retiran plugins anteriores.")
         return 1
-    if options == "1":
-        return 0 if install_plugin(home, "ugm-options", account.pw_uid, account.pw_gid) else 1
-    return 0
+    ok = True
+    for name, enabled in zip(NAMES, (options, spotify)):
+        if enabled == "1" and not install_plugin(home, name, account.pw_uid, account.pw_gid):
+            ok = False  # Still attempt the other independent choice.
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 
 ## Requisitos
 
-El paquete publicado `2.8.6-1` está destinado a **Ubuntu 26.04 amd64**.
+El paquete publicado `2.8.7-1` está destinado a **Ubuntu 26.04 amd64**.
 Instálalo desde una terminal interactiva del escritorio con APT, que resuelve
 las dependencias. Las funciones de hardware (HDR, VRR, VRS y despertar
 Bluetooth) dependen de la GPU, el controlador, el monitor y el firmware;
@@ -12,13 +12,13 @@ consulta [problemas conocidos](problemas-conocidos.md).
 
 ## Descargar y verificar
 
-Descarga `ubuntu-gaming-mode_2.8.6-1_amd64.deb` y `SHA256SUMS` de la
-[misma release de GitHub](https://github.com/N3ruk/Ubuntu-Gaming-Mode/releases/tag/v2.8.6).
+Descarga `ubuntu-gaming-mode_2.8.7-1_amd64.deb` y `SHA256SUMS` de la
+[misma release de GitHub](https://github.com/N3ruk/Ubuntu-Gaming-Mode/releases/tag/v2.8.7).
 Desde el directorio de descarga:
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./ubuntu-gaming-mode_2.8.6-1_amd64.deb
+sudo apt install ./ubuntu-gaming-mode_2.8.7-1_amd64.deb
 ```
 
 El comando de checksum debe mostrar `OK`. Deja abierta la terminal para las
@@ -29,9 +29,16 @@ actual. Una actualización conserva la línea base original.
 ## Compatibilidad con Steam
 
 Node.js >=22 es una dependencia obligatoria de APT. Los hooks empaquetados solo
-se ejecutan en la sesión UGM. El actualizador admite las builds **1792618285** y
-**1794536281**; el hook de YouTube no cambia y conserva su perfil **1792618285**.
-Rechazan builds/huellas desconocidas. Consulta los [cambios 2.8.6](ugm-2.8.6/README.md).
+se ejecutan en la sesión UGM. El actualizador admite las builds **1792618285**,
+**1794536281** y **1797451042**; el hook de YouTube no cambia y conserva su perfil **1792618285**.
+Rechazan builds/huellas desconocidas. Consulta los [cambios de 2.8.7](../../CHANGELOG_es.md#287-1--2026-12-21).
+
+El paquete incluye la corrección de volumen HDMI/DisplayPort (PS + arriba/abajo)
+en la interfaz de Steam y el aislamiento del touchpad como ratón para el
+DualShock 4 Sony (054c:09cc). Ambos servicios funcionan solo en la sesión UGM. Al salir, se libera el
+touchpad para mover el puntero del escritorio sin pulsar PS.
+Las unidades locales idénticas se migran al entrar en UGM; las personalizadas
+se conservan.
 
 ## Opciones de instalación
 
@@ -44,11 +51,16 @@ proteger posibles modificaciones. Se puede repetir con
 `sudo dpkg-reconfigure ubuntu-gaming-mode`.
 
 Debconf ofrece opciones independientes, desactivadas por defecto, para Decky
-Loader y UGM Options; respeta una instalación previa de Decky. Al aceptar el
-maestro migra los plugins independientes detectados, conservando ajustes y otros
-plugins. Instalar
-Decky requiere red y un fallo en ese paso opcional no cancela UGM. Consulta
-[la integración Decky](ugm-2.8/decky.md).
+Loader, UGM Options y UGM Spotify. Se respeta una instalación previa de Decky.
+Al aceptar UGM Options solo se migran sus plugins antiguos, conservando ajustes
+y otros plugins. Instalar Decky requiere red; un fallo en ese paso opcional no
+cancela UGM. Consulta [la integración Decky](ugm-2.8/decky.md).
+
+UGM Spotify es un plugin independiente de Decky: no requiere UGM Options ni
+instala Spotify. Si el cliente ya está instalado, ábrelo desde el modo Gaming
+y elige música con Spotify Connect en un móvil con la misma cuenta y en la
+misma red. El panel controla la reproducción, el cambio de canción, el
+aleatorio y el volumen de Spotify.
 
 El despertar por mando Bluetooth y su app son opcionales. En **instalaciones
 nuevas de 2.8** que activan el despertar, UGM aplica la

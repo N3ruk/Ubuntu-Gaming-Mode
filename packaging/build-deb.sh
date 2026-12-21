@@ -11,12 +11,12 @@ VERSION="$(sed -n 's/^Version:[[:space:]]*//p' "$ROOT/packaging/DEBIAN/control" 
 ARCH="$(sed -n 's/^Architecture:[[:space:]]*//p' "$ROOT/packaging/DEBIAN/control" | head -n1)"
 
 # Explicit release gate, checked before staging.
-if [[ "$VERSION" == 2.8.6-* ]]; then
-    python3 - "$ROOT/packaging/release-2.8.6.json" "$VERSION" <<'PYRELEASE'
+if [[ "$VERSION" == 2.8.6-* || "$VERSION" == 2.8.7-* ]]; then
+    python3 - "$ROOT/packaging/release-${VERSION%-*}.json" "$VERSION" <<'PYRELEASE'
 import json, sys
 release = json.load(open(sys.argv[1], encoding='utf-8'))
 if release['version'] != sys.argv[2] or release.get('build_enabled') is not True:
-    sys.exit('UGM 2.8.6: build disabled in packaging/release-2.8.6.json.')
+    sys.exit(f'UGM {sys.argv[2]}: build disabled in {sys.argv[1]}.')
 PYRELEASE
 fi
 
@@ -66,7 +66,7 @@ install -m 0755 "$ROOT/src/ugm-decky-integration" "$WORK/usr/lib/ubuntu-gaming-m
 # Build the native reader and assemble the master from versioned module inputs.
 bash "$ROOT/integrations/decky/ugm-video-output/native/build.sh"
 python3 "$ROOT/integrations/decky/ugm-options/build.py"
-# Solo el maestro es descubrible por Decky; los motores viajan anidados.
+# UGM Options (with nested engines) and UGM Spotify are independent payloads.
 python3 "$ROOT/packaging/install-decky-plugin.py" "$ROOT" "$WORK"
 
 install -m 0755 "$ROOT/src/ugm-bt-wake"     "$WORK/usr/lib/ubuntu-gaming-mode/ugm-bt-wake"
@@ -249,6 +249,7 @@ PYHELPERS
 for module in "$WORK/usr/lib/ubuntu-gaming-mode/steam-hooks/"*/*.mjs; do
     node --check "$module"
 done
+node --check "$WORK/usr/share/ubuntu-gaming-mode/decky-plugins/ugm-spotify/dist/index.js"
 
 EXPECTED_GAMESCOPE_SHA_1_0_0_3="e43f0737287b2812d0c34a43c638131b3656058e1666d55228ad8acfe59d616c"
 EXPECTED_GAMESCOPE_SHA_2_0_0_1="5ddf50c78c7e2cf6bb9bc6485ccf7f5791da2d11b378bedaefd13abfc59ed256"

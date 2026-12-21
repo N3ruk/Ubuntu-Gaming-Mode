@@ -30,6 +30,13 @@ export const BUILD_PROFILES = Object.freeze([
     'steamrt64/steamclient.so': 'dab8df0daa27ffa6594ef5d6bc8cf707f37990220628f1f249fb30f4d88ade91',
     'steamrt64/steam': 'bfe832f9f5883d3114425a53b7a170f11784508641a0ae407f237848fa33c387',
   }) },
+  { build: 1797451042, applyContract: 'recheck', pins: Object.freeze({
+    'steamui/index.html': '7325dadf2f16349361afce42594330bf45483e6da89da20cc07b2c47af316bac',
+    'steamui/library.js': '5dd451784ca44bde1a22450f32978270988247f5db8f2905111d0ea5657dea12',
+    'steamui/chunk~5ad53110ba.js': '3478474b3bea5268fa431b36c25e0413620f718a33a7a20bf860484fa3dcf737',
+    'steamrt64/steam': '25e657055a37964fde86ec84048df7f694b5089c7a3751dad3e8aee6a1bcf5ff',
+    'steamrt64/steamclient.so': '4df65bc625b14bdc14254bd9a7930d21a6df4e2c8fbd4e9b5f5a38e440cf1b54',
+  }) },
 ]);
 
 export async function verifyKnownBuild(root = STEAM_ROOT, profiles = BUILD_PROFILES) {

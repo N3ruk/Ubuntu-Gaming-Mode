@@ -1,0 +1,13 @@
+{
+  "version": "2.8.7-1",
+  "status": "release",
+  "build_enabled": true,
+  "components": [
+    "steam-youtube-pause-hook",
+    "steam-client-update-hook",
+    "ugm-options",
+    "ugm-spotify",
+    "steam-volume-shortcut",
+    "ps-touchpad"
+  ]
+}

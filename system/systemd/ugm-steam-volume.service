@@ -1,0 +1,11 @@
+[Unit]
+Description=UGM Steam HDMI volume shortcut correction
+PartOf=gamescope-session-plus@steam.service
+Requisite=gamescope-session-plus@steam.service
+After=gamescope-session-plus@steam.service
+
+[Service]
+ExecStart=/usr/bin/node /usr/lib/ubuntu-gaming-mode/steam-hooks/steam-volume-shortcut/service.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes

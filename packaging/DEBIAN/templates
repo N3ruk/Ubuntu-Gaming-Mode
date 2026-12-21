@@ -198,3 +198,23 @@ Description-es.UTF-8: ¿Instalar UGM Options, el plugin unificado de UGM para De
  cuatro plugins fuera de la carpeta de carga, conservando sus ajustes y los
  demás plugins. Decky se detiene brevemente durante la migración.
  Desactivado por defecto en instalaciones nuevas.
+
+Template: ubuntu-gaming-mode/decky-spotify
+Type: boolean
+Default: false
+Description: Install UGM Spotify, a standalone Decky plugin?
+ Open or close Spotify in Gaming Mode; play, pause, skip tracks, toggle
+ shuffle and adjust Spotify's volume. To choose music, select the Gaming
+ Mode device in Spotify Connect on a phone on the same network and signed
+ in to the same Spotify account.
+ Requires Decky Loader, already installed or selected above, and a
+ separately installed Spotify client. Does not require UGM Options or
+ install the Spotify application. Decky may briefly restart.
+Description-es.UTF-8: ¿Instalar UGM Spotify, un plugin independiente para Decky?
+ Abre o cierra Spotify en el modo Gaming. Permite reproducir, pausar,
+ cambiar de canción, activar o desactivar el aleatorio y ajustar el volumen
+ de Spotify. Para elegir música, selecciona el equipo en Spotify Connect
+ desde un móvil en la misma red y con la misma cuenta de Spotify.
+ Requiere Decky Loader, ya instalado o seleccionado arriba, y el cliente
+ de Spotify instalado por separado. No requiere UGM Options ni instala
+ la aplicación Spotify. Decky puede reiniciarse brevemente.

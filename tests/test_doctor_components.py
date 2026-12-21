@@ -45,7 +45,7 @@ class DoctorComponentsTests(unittest.TestCase):
         self.now = datetime.datetime(2026, 11, 3, 18, 0, tzinfo=datetime.timezone.utc)
 
     def seal(self):
-        paths = [p for base in (self.runtime, self.units, self.options) if base.exists() for p in base.rglob('*') if p.is_file()]
+        paths = [p for base in (self.runtime, self.units, self.options.parent) if base.exists() for p in base.rglob('*') if p.is_file()]
         self.md5.write_text(''.join(f'{hashlib.md5(p.read_bytes()).hexdigest()}  {str(p).lstrip("/")}\n' for p in paths))
 
     def run_command(self, argv):
@@ -185,6 +185,27 @@ class DoctorComponentsTests(unittest.TestCase):
     def test_installed_plugin_complete_is_valid(self):
         self.install_plugin()
         self.assert_clean(self.diagnose())
+
+    def test_spotify_optional_and_verified_without_options(self):
+        self.assert_event(self.diagnose(), 'INFO', 'UGM Spotify no instalado')
+        target = self.home/'homebrew/plugins/ugm-spotify'
+        shutil.copytree(self.options.with_name('ugm-spotify'), target)
+        events = self.diagnose()
+        self.assert_event(events, 'OK', 'UGM Spotify 1.0.0 coincide')
+        self.assert_event(events, 'INFO', 'UGM Options no instalado')
+        self.assert_event(events, 'WARN', 'UGM Spotify presente, pero Decky Loader falta')
+        (target/'main.py').write_text('raise AssertionError("never execute")')
+        self.assert_event(self.diagnose(), 'WARN', 'UGM Spotify: copia instalada distinta')
+        (target/'main.py').unlink()
+        self.assert_event(self.diagnose(), 'WARN', 'UGM Spotify: copia instalada incompleta')
+        self.assertFalse(any(level == 'FAIL' for level, _ in self.diagnose()))
+
+    def test_spotify_packaged_integrity_and_missing_files(self):
+        path = self.options.with_name('ugm-spotify')/'dist/index.js'
+        path.write_text('different packaged content')
+        self.assert_event(self.diagnose(), 'FAIL', 'ugm-spotify/dist/index.js')
+        path.unlink()
+        self.assert_event(self.diagnose(), 'FAIL', 'payload de UGM Spotify 1.0.0 incompleto')
 
     def test_incomplete_plugin_fails_and_duplicate_warns(self):
         target = self.install_plugin()

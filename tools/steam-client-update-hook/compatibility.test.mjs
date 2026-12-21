@@ -46,3 +46,31 @@ test('Build registry selects only one complete matching profile and retains the 
   await assert.rejects(verifyKnownBuild(root,profiles),/ningún perfil/);
   assert.equal(BUILD_PROFILES[0].build,SUPPORTED_BUILD);
 });
+
+test('Split Steam UI no longer needs sp.js but requires every UI and native pin', async t => {
+  const {root}=await fixture(t);
+  const known=BUILD_PROFILES.find(p=>p.build===1797451042);
+  assert.equal(known?.applyContract,'recheck');
+  const required=[
+    'steamui/index.html', 'steamui/library.js', 'steamui/chunk~5ad53110ba.js',
+    'steamrt64/steam', 'steamrt64/steamclient.so',
+  ];
+  assert.deepEqual(Object.keys(known.pins).sort(),required.slice().sort());
+  await fs.unlink(path.join(root,'steamui/sp.js'));
+  const pins={};
+  for (const name of required) {
+    const file=path.join(root,name);
+    const content='split fixture '+name;
+    await fs.mkdir(path.dirname(file),{recursive:true});
+    await fs.writeFile(file,content);
+    pins[name]=createHash('sha256').update(content).digest('hex');
+  }
+  const profiles=[...BUILD_PROFILES.filter(p=>p!==known),{...known,pins}];
+  assert.deepEqual(await verifyKnownBuild(root,profiles),{build:1797451042,applyContract:'recheck'});
+  for (const name of required) {
+    const file=path.join(root,name);
+    await fs.appendFile(file,'changed');
+    await assert.rejects(verifyKnownBuild(root,profiles),/ningún perfil/);
+    await fs.writeFile(file,'split fixture '+name);
+  }
+});

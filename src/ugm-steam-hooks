@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Package lifecycle for the two independent, compatibility-gated Steam hooks."""
+"""Package lifecycle for Steam hooks and UGM controller services."""
 import argparse
 import json
 import os
@@ -10,6 +10,11 @@ import subprocess
 import sys
 
 HOOKS = ('steam-youtube-pause-hook', 'steam-client-update-hook')
+CONTROLLER_SERVICES = {
+    'steam-volume': ('steam-volume-shortcut', 'ugm-steam-volume.mjs', 'service.mjs'),
+    'ps-touchpad': ('ps-touchpad', 'ugm-ps-touchpad.py', 'service.py'),
+}
+SESSION_WANTS = 'gamescope-session-plus@steam.service.wants'
 PAYLOAD = Path(__file__).resolve().parent / 'steam-hooks'
 
 
@@ -70,6 +75,39 @@ def migrate():
     systemctl('daemon-reload')
 
 
+def controller_units(migrate_local=False):
+    """Use one service name per feature; do not overwrite local customization."""
+    ready = []
+    for name, (component, script_name, packaged_name) in CONTROLLER_SERVICES.items():
+        name = f'ugm-{name}.service'
+        local = config_dir() / name
+        link = local.parent / SESSION_WANTS / name
+        payload = PAYLOAD / component
+        if not (payload / packaged_name).is_file():
+            continue
+        if os.path.lexists(local.with_suffix('.service.d')):
+            print(f'UGM: drop-in local conservado: {local}', file=sys.stderr)
+            continue
+        if os.path.lexists(local) or os.path.lexists(link):
+            script = Path.home() / '.local/libexec' / script_name
+            known = (migrate_local and local.is_file() and not local.is_symlink()
+                     and local.read_bytes() == (payload / f'{name}.local').read_bytes()
+                     and script.is_file() and not script.is_symlink()
+                     and script.read_bytes() == (payload / packaged_name).read_bytes()
+                     and (not os.path.lexists(link)
+                          or (link.is_symlink() and link.resolve() == local.resolve())))
+            if not known:
+                print(f'UGM: unidad local conservada: {local}', file=sys.stderr)
+                continue
+            systemctl('stop', name)
+            if link.is_symlink():
+                link.unlink()
+            local.unlink()
+            systemctl('daemon-reload')
+        ready.append(name)
+    return ready
+
+
 def signature(path):
     info = path.lstat()
     return {'device': info.st_dev, 'inode': info.st_ino, 'size': info.st_size,
@@ -77,6 +115,7 @@ def signature(path):
 
 
 def prepare():
+    controller_units(migrate_local=True)
     migrate()
     marker = marker_file()
     marker.parent.mkdir(parents=True, exist_ok=True)
@@ -118,6 +157,9 @@ def main():
         migrate()
     elif args.action == 'start':
         # Do not start an old/custom override after a failed preparation.
+        controllers = controller_units()
+        if controllers:
+            systemctl('--no-block', 'start', *controllers)
         if legacy_units():
             raise RuntimeError('Las unidades del checkout todavía no se han migrado')
         if not marker_file().exists():
@@ -126,14 +168,14 @@ def main():
     elif args.action == 'stop':
         # Nonblocking avoids ordering deadlocks with PartOf/After during teardown.
         try:
-            systemctl('--no-block', 'stop', *(f'ugm-{hook}.service' for hook in HOOKS))
+            systemctl('--no-block', 'stop', *(f'ugm-{hook}.service' for hook in HOOKS), *controller_units())
         finally:
             cleanup_marker()
     elif args.action == 'cleanup':
         cleanup_marker()
     elif args.action == 'remove':
         try:
-            systemctl('stop', *(f'ugm-{hook}.service' for hook in HOOKS))
+            systemctl('stop', *(f'ugm-{hook}.service' for hook in HOOKS), *controller_units())
         finally:
             cleanup_marker()
 

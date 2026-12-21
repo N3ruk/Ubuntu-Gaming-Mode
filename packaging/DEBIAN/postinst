@@ -11,7 +11,7 @@ MANAGED="$STATE_ROOT/managed-state"
 LEGACY="$STATE_ROOT/preinstall"
 LEGACY_MANAGED="$STATE_ROOT/managed.sha256"
 
-PKG_VERSION="2.8.6-1"
+PKG_VERSION="2.8.7-1"
 
 CONFIG="/etc/ubuntu-gaming-mode/session.conf"
 
@@ -604,9 +604,13 @@ RET=false
 db_get ubuntu-gaming-mode/decky-options || true
 decky_options_arg=0
 [ "${RET:-false}" = true ] && decky_options_arg=1
-if [ "$decky_loader_arg" = 1 ] || [ "$decky_options_arg" = 1 ]; then
+RET=false
+db_get ubuntu-gaming-mode/decky-spotify || true
+decky_spotify_arg=0
+[ "${RET:-false}" = true ] && decky_spotify_arg=1
+if [ "$decky_loader_arg" = 1 ] || [ "$decky_options_arg" = 1 ] || [ "$decky_spotify_arg" = 1 ]; then
     /usr/lib/ubuntu-gaming-mode/ugm-decky-integration \
-        "$UGM_USER" "$decky_loader_arg" "$decky_options_arg" ||
+        "$UGM_USER" "$decky_loader_arg" "$decky_options_arg" "$decky_spotify_arg" ||
         warn "La integración opcional Decky no se completó; reintentar con dpkg-reconfigure ubuntu-gaming-mode si se desea."
 fi
 

@@ -6,29 +6,17 @@
 
 **English** | [Español](es/README.md) · [Project home](../README.md)
 
-This index separates **current 2.8.6-1 guidance** from **version-specific
-historical records**. Start with installation; use the feature pages for
-implementation details and evidence. Hardware results are bounded to the
-systems and tests stated in each page.
+## Install and use
 
-## Install and use 2.8.6-1
+- [Install, upgrade and configure](installation.md)
+- [Known issues and compatibility](known-issues.md)
+- [Uninstall and restore](uninstall-and-rollback.md)
 
-- [Install, verify and configure](installation.md)
-- [Uninstall and restore the original state](uninstall-and-rollback.md)
-- [Known issues and limitations](known-issues.md)
-- [2.8 feature overview](ugm-2.8/README.md):
-  [downsampling](ugm-2.8/downsampling.md),
-  [Decky](ugm-2.8/decky.md),
-  [Bluetooth/USB wake](ugm-2.8/usb-wake.md),
-  [VRS](ugm-2.8/vrs.md)
+## Features and releases
 
-## New in 2.8.6
-
-- [Changes since 2.8.5](ugm-2.8.6/README.md).
-
-## Features introduced in 2.8.5
-
-- [YouTube, updater, UGM Options, migration and limits](ugm-2.8.5/README.md).
+- [UGM 2.8 feature guides](ugm-2.8/README.md): filters, Decky, controller wake and VRS.
+- [What’s new in UGM 2.8.7](../CHANGELOG.md#287-1--2026-12-21)
+- [Changes in 2.8.6](ugm-2.8.6/README.md) · [Changes in 2.8.5](ugm-2.8.5/README.md)
 
 ## Understand and build
 

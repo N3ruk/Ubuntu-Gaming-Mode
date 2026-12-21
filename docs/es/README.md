@@ -6,29 +6,17 @@
 
 [English](../README.md) | **Español** · [Inicio del proyecto](../../README_es.md)
 
-Este índice separa las **guías vigentes de 2.8.6-1** de los **registros
-históricos de cada versión**. Empieza por la instalación y consulta las páginas
-de funciones para detalles y pruebas. Los resultados de hardware solo cubren
-los sistemas y ensayos indicados en cada documento.
+## Instalar y usar
 
-## Instalar y usar 2.8.6-1
+- [Instalación, actualización y configuración](instalacion.md)
+- [Problemas conocidos y compatibilidad](problemas-conocidos.md)
+- [Desinstalación y restauración](desinstalacion-y-rollback.md)
 
-- [Instalar, verificar y configurar](instalacion.md)
-- [Desinstalar y restaurar el estado original](desinstalacion-y-rollback.md)
-- [Problemas conocidos y límites](problemas-conocidos.md)
-- [Resumen de funciones 2.8](ugm-2.8/README.md):
-  [downsampling](ugm-2.8/downsampling.md),
-  [Decky](ugm-2.8/decky.md),
-  [despertar Bluetooth/USB](ugm-2.8/despertar-usb.md),
-  [VRS](ugm-2.8/vrs.md)
+## Funciones y versiones
 
-## Novedades de 2.8.6
-
-- [Cambios respecto a 2.8.5](ugm-2.8.6/README.md).
-
-## Funciones incorporadas en 2.8.5
-
-- [YouTube, actualizador, UGM Options, migración y límites](ugm-2.8.5/README.md).
+- [Guías de las funciones de UGM 2.8](ugm-2.8/README.md): filtros, Decky, despertar por mando y VRS.
+- [Novedades de UGM 2.8.7](../../CHANGELOG_es.md#287-1--2026-12-21)
+- [Cambios de 2.8.6](ugm-2.8.6/README.md) · [Cambios de 2.8.5](ugm-2.8.5/README.md)
 
 ## Comprender y construir
 

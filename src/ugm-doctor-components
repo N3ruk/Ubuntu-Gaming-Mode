@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Read-only diagnostics for the prepared UGM 2.8.5 components.
+"""Read-only diagnostics for packaged UGM hooks and optional Decky plugins.
 
 Never import user plugins, run hook modules, contact CDP or change services.
 """
@@ -22,6 +22,7 @@ OPTIONS_FILES = ('manifest.json', 'plugin.json', 'package.json', 'main.py', 'bac
                  'modules/nonsteam/main.py', 'modules/video/main.py',
                  'modules/video/dist/ugm-active-display')
 LEGACY = ('sharp-filter-selector', 'ugm-downsampling-sharpener', 'ugm-video-output', 'ugm-non-steam')
+SPOTIFY_FILES = ('main.py', 'plugin.json', 'package.json', 'dist/index.js')
 
 
 def options_files(payload):
@@ -62,11 +63,57 @@ def unit_state(run, prefix, unit):
     return dict(line.split('=', 1) for line in output.splitlines() if '=' in line) if output else None
 
 
+def spotify_files_valid(base):
+    if any(p.is_symlink() or not p.is_dir() for p in (base, base/'dist')):
+        return False
+    return all(not (base/name).is_symlink() and (base/name).is_file()
+               for name in SPOTIFY_FILES)
+
+
+def spotify_identity(base):
+    plugin = read_json(base/'plugin.json')
+    package = read_json(base/'package.json')
+    return (plugin.get('name') == 'UGM Spotify' and plugin.get('flags') == []
+            and package.get('name') == 'ugm-spotify' and package.get('version') == '1.0.0')
+
+
+def diagnose_spotify(emit, home, payload, gaming, run):
+    target = home/'homebrew/plugins/ugm-spotify'
+    if any(p.is_symlink() for p in (home/'homebrew', target.parent, target)):
+        emit('WARN', 'UGM Spotify: ruta enlazada, no inspeccionada')
+        return
+    if not os.path.lexists(target):
+        emit('INFO', 'UGM Spotify no instalado: opción independiente, estado válido')
+        return
+    if not spotify_files_valid(target):
+        emit('WARN', 'UGM Spotify: copia instalada incompleta o personalizada')
+    elif spotify_files_valid(payload):
+        try:
+            good = spotify_identity(target) and all(
+                (target/name).stat().st_size == (payload/name).stat().st_size
+                and (target/name).read_bytes() == (payload/name).read_bytes()
+                for name in SPOTIFY_FILES
+            )
+            if good:
+                emit('OK', 'UGM Spotify 1.0.0 coincide con el paquete')
+            else:
+                emit('WARN', 'UGM Spotify: copia instalada distinta del paquete; conservada')
+        except (OSError, ValueError):
+            emit('WARN', 'UGM Spotify: metadatos o archivos no legibles')
+    loader = home/'homebrew/services/PluginLoader'
+    if not loader.is_file() or not os.access(loader, os.X_OK):
+        emit('WARN', 'UGM Spotify presente, pero Decky Loader falta o no es ejecutable')
+    elif gaming and not (target.parent/'ugm-options').is_dir():
+        if run(['systemctl', 'show', 'plugin_loader.service', '--property=ActiveState', '--value']) != 'active':
+            emit('WARN', 'UGM Spotify: Decky Loader no confirmado activo en Gaming Mode')
+
+
 def diagnose(emit, account=None, *, runtime=Path('/usr/lib/ubuntu-gaming-mode'),
              units=Path('/usr/lib/systemd/user'),
              options=Path('/usr/share/ubuntu-gaming-mode/decky-plugins/ugm-options'),
              md5file=Path('/var/lib/dpkg/info/ubuntu-gaming-mode.md5sums'), run=command, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
+    spotify = options.parent/'ugm-spotify'
     required = [runtime/'ugm-steam-hooks', runtime/'ugm-doctor-components']
     required += [runtime/'steam-hooks'/hook/name for hook, names in HOOKS.items() for name in names]
     required += [units/f'ugm-{hook}.service' for hook in HOOKS]
@@ -76,11 +123,19 @@ def diagnose(emit, account=None, *, runtime=Path('/usr/lib/ubuntu-gaming-mode'),
         emit('FAIL', 'manifiesto UGM Options ausente o inválido')
         plugin_files = OPTIONS_FILES
     required += [options/name for name in plugin_files]
+    try:
+        spotify_valid = spotify_files_valid(spotify) and spotify_identity(spotify)
+    except (OSError, ValueError):
+        spotify_valid = False
+    if spotify_valid:
+        required += [spotify/name for name in SPOTIFY_FILES]
+    else:
+        emit('FAIL', 'payload de UGM Spotify 1.0.0 incompleto o inválido')
     missing = [p for p in required if not p.is_file()]
     for path in missing:
-        emit('FAIL', f'falta componente 2.8.5: {path}')
-    if not missing:
-        emit('OK', 'payload de YouTube, actualizador y UGM Options completo')
+        emit('FAIL', f'falta componente empaquetado: {path}')
+    if not missing and spotify_valid:
+        emit('OK', 'payload de YouTube, actualizador, UGM Options y UGM Spotify completo')
     for path in (runtime/'ugm-steam-hooks', runtime/'ugm-doctor-components', options/'modules/video/dist/ugm-active-display'):
         if path.is_file() and not os.access(path, os.X_OK):
             emit('FAIL', f'componente no ejecutable: {path}')
@@ -109,7 +164,7 @@ def diagnose(emit, account=None, *, runtime=Path('/usr/lib/ubuntu-gaming-mode'),
                 emit('FAIL', f'integridad del componente no coincide con dpkg: {path}')
         if absent:
             emit('WARN', f'{absent} componentes sin huella dpkg; integridad no verificada')
-        elif not changed and not missing:
+        elif not changed and not missing and spotify_valid:
             emit('OK', 'integridad de componentes coincide con el manifiesto dpkg')
     except (OSError, ValueError):
         emit('WARN', 'no se pudo comprobar el manifiesto de integridad dpkg')
@@ -229,7 +284,8 @@ def diagnose(emit, account=None, *, runtime=Path('/usr/lib/ubuntu-gaming-mode'),
                 emit('WARN', f'UGM Options y {slug} presentes: módulo bloqueado; reconfigurar para migrar')
         if (target.parent/'output-manager').exists():
             emit('WARN', 'UGM Options y Output Manager presentes: posible doble controlador')
-    emit('INFO', 'diagnóstico solo lectura: no valida pausa con mando, actualización real ni cambio físico de pantalla')
+    diagnose_spotify(emit, home, spotify, gaming, run)
+    emit('INFO', 'diagnóstico solo lectura: no valida reproducción, pausa con mando, actualización real ni cambio físico de pantalla')
 
 
 def main():

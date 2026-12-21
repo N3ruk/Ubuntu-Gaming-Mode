@@ -2,6 +2,13 @@
 
 **English** | [Español](CHANGELOG_es.md)
 
+## 2.8.7-1 — 2026-12-21
+
+- **UGM Spotify 1.0.0:** optional Decky plugin, installed separately from UGM Options. Control playback, tracks, shuffle and volume in Gaming Mode with the Spotify client installed.
+- **Steam updater:** support for Steam client build **1797451042** in Big Picture.
+- **Controller shortcuts:** **PS + Up/Down** adjusts HDMI or DisplayPort volume on supported Steam builds. Fix the Steam virtual keyboard shortcut for the supported legacy interface.
+- **DualShock 4 touchpad:** prevents unintentional mouse movement in Gaming Mode and releases the touchpad when returning to the desktop so it works without pressing **PS**.
+
 ## 2.8.6-1 — 2026-11-22
 
 - Support Steam client build **1794536281**, including its updated native updater API, while retaining support for **1792618285**.

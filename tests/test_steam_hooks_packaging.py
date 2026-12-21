@@ -54,6 +54,40 @@ class SteamHooksPackagingTests(unittest.TestCase):
         self.assertTrue((dest/'usr/share/doc/ubuntu-gaming-mode/docs/es/ugm-2.8.5/PREPARACION-BUILD.md').is_file())
         compile((dest/'usr/lib/ubuntu-gaming-mode/ugm-steam-hooks').read_text(), 'ugm-steam-hooks', 'exec')
 
+    def test_controller_payload_and_session_units(self):
+        dest = self.home/'stage'
+        subprocess.run([str(ROOT/'packaging/install-steam-hooks.sh'), str(ROOT), str(dest)], check=True)
+        for key, (component, _, script) in helper.CONTROLLER_SERVICES.items():
+            name = f'ugm-{key}.service'
+            payload = dest/'usr/lib/ubuntu-gaming-mode/steam-hooks'/component
+            for file in (script, f'{name}.local'):
+                self.assertEqual((payload/file).read_bytes(), (ROOT/'tools'/component/file).read_bytes())
+            unit = (dest/'usr/lib/systemd/user'/name).read_text()
+            self.assertIn(f'/steam-hooks/{component}/{script}', unit)
+            self.assertIn('PartOf=gamescope-session-plus@steam.service', unit)
+            self.assertNotIn('[Install]', unit)
+
+    def test_controller_migration_preserves_modified_local_script(self):
+        local = helper.config_dir()
+        wants = local/helper.SESSION_WANTS
+        wants.mkdir(parents=True)
+        scripts = self.home/'.local/libexec'
+        scripts.mkdir(parents=True)
+        for key, (component, script, packaged) in helper.CONTROLLER_SERVICES.items():
+            name = f'ugm-{key}.service'
+            (local/name).write_bytes((ROOT/'tools'/component/f'{name}.local').read_bytes())
+            (wants/name).symlink_to(local/name)
+            src = (ROOT/'tools'/component/packaged).read_bytes()
+            (scripts/script).write_bytes(src if key == 'steam-volume' else src + b'# custom')
+        self.assertEqual(helper.controller_units(migrate_local=True), ['ugm-steam-volume.service'])
+        self.assertFalse((local/'ugm-steam-volume.service').exists())
+        self.assertFalse((wants/'ugm-steam-volume.service').is_symlink())
+        self.assertTrue((scripts/'ugm-steam-volume.mjs').exists())
+        self.assertTrue((local/'ugm-ps-touchpad.service').is_file())
+        self.assertTrue((wants/'ugm-ps-touchpad.service').is_symlink())
+        self.assertEqual(self.ctl.call_args_list[0].args, ('stop', 'ugm-steam-volume.service'))
+        self.assertEqual(helper.controller_units(), ['ugm-steam-volume.service'])
+
     def test_owned_marker_created_private_and_cleaned_idempotently(self):
         helper.prepare()
         marker = helper.marker_file()
@@ -144,6 +178,7 @@ class SteamHooksPackagingTests(unittest.TestCase):
         helper.prepare()
         with patch('sys.argv', ['ugm-steam-hooks', 'start', 'steam']):
             helper.main()
+        self.assertEqual(self.ctl.call_args_list[-2].args, ('--no-block', 'start', 'ugm-steam-volume.service', 'ugm-ps-touchpad.service'))
         self.assertEqual(self.ctl.call_args.args, ('--no-block', 'start', *(f'ugm-{h}.service' for h in HOOKS)))
         with patch('sys.argv', ['ugm-steam-hooks', 'stop', 'steam']):
             helper.main()
@@ -170,6 +205,16 @@ class SteamHooksPackagingTests(unittest.TestCase):
         recipe = (ROOT/'packaging/build-deb.sh').read_text()
         self.assertLess(recipe.index('PYRELEASE'), recipe.index('rm -rf "$WORK"'))
         self.assertIn('packaging/install-steam-hooks.sh', recipe)
+
+    def test_ugm_287_release_manifest_includes_new_components(self):
+        release = json.loads((ROOT/'packaging/release-2.8.7.json').read_text())
+        self.assertEqual(release['version'], '2.8.7-1')
+        self.assertEqual(release['status'], 'release')
+        self.assertIs(release['build_enabled'], True)
+        self.assertEqual(set(release['components']), {*HOOKS, 'ugm-options', 'ugm-spotify', 'steam-volume-shortcut', 'ps-touchpad'})
+        self.assertIn('Version: 2.8.7-1\n', (ROOT/'packaging/DEBIAN/control').read_text())
+        recipe = (ROOT/'packaging/build-deb.sh').read_text()
+        self.assertIn('"$VERSION" == 2.8.7-*', recipe.split('PYRELEASE', 1)[0])
 
 
 if __name__ == '__main__':

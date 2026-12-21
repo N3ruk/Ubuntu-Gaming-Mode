@@ -3,6 +3,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import types
 import unittest
@@ -35,11 +36,11 @@ class DeckyIntegrationTests(unittest.TestCase):
             self.assertTrue(MODULE.prepare_loader_permissions(home))
             self.assertEqual((home / "homebrew/services/PluginLoader").stat().st_mode & 0o777, 0o755)
 
-    def migrate(self, home, actions=None, state='active'):
+    def migrate(self, home, actions=None, state='active', name='ugm-options'):
         with mock.patch.object(MODULE, 'PAYLOAD', ROOT/'integrations/decky'), \
              mock.patch.object(MODULE, 'loader_state', return_value=state), \
              mock.patch.object(MODULE, 'service', side_effect=actions or (lambda action: True)) as service:
-            result = MODULE.install_plugin(home, 'ugm-options', os.getuid(), os.getgid())
+            result = MODULE.install_plugin(home, name, os.getuid(), os.getgid())
             return result, service.call_args_list
 
     def legacy(self, home):
@@ -171,6 +172,70 @@ class DeckyIntegrationTests(unittest.TestCase):
             self.assertFalse(success)
             self.assertEqual(calls, [])
             self.assertTrue((plugins/'sharp-filter-selector').exists())
+
+    def test_spotify_alone_preserves_settings_options_and_legacy_plugins(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            plugins = self.legacy(home)
+            (plugins/'ugm-options').mkdir()
+            (plugins/'ugm-options/custom.txt').write_text('keep Options')
+            settings = home/'homebrew/settings/ugm-spotify'
+            settings.mkdir(parents=True)
+            (settings/'settings.json').write_text('keep settings')
+            success, calls = self.migrate(home, name='ugm-spotify')
+            self.assertTrue(success)
+            self.assertEqual(calls, [mock.call('stop'), mock.call('start')])
+            self.assertEqual({p.name for p in plugins.iterdir()},
+                             {*MODULE.LEGACY, 'unrelated', 'ugm-options', 'ugm-spotify'})
+            self.assertEqual((plugins/'ugm-options/custom.txt').read_text(), 'keep Options')
+            self.assertEqual((settings/'settings.json').read_text(), 'keep settings')
+            target = plugins/'ugm-spotify'
+            source = ROOT/'integrations/decky/ugm-spotify'
+            for name in MODULE.SPOTIFY_FILES:
+                self.assertEqual((target/name).read_bytes(), (source/name).read_bytes())
+            self.assertEqual(self.migrate(home, name='ugm-spotify'), (True, []))
+
+    def test_only_exact_spotify_dev_copy_is_upgraded_and_rollback_preserves_it(self):
+        source = ROOT/'integrations/decky/ugm-spotify'
+        for change in ('valid', 'rollback', 'custom', 'symlink'):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temp:
+                home = Path(temp)
+                target = home/'homebrew/plugins/ugm-spotify'
+                shutil.copytree(source, target)
+                original = (source/'package.json').read_bytes().replace(b'1.0.0', b'0.2.2', 1)
+                self.assertEqual(hashlib.sha256(original).hexdigest(), MODULE.SPOTIFY_DEV_PACKAGE_SHA)
+                (target/'package.json').write_bytes(original)
+                if change == 'custom':
+                    (target/'main.py').write_text('keep custom code')
+                if change == 'symlink':
+                    (target/'dist').rename(home/'outside')
+                    (target/'dist').symlink_to(home/'outside')
+                actions = [True, False, True, True] if change == 'rollback' else None
+                success, calls = self.migrate(home, actions, name='ugm-spotify')
+                self.assertEqual(success, change == 'valid')
+                if change in ('custom', 'symlink'):
+                    self.assertEqual(calls, [])
+                if change == 'valid':
+                    self.assertEqual((target/'package.json').read_bytes(), (source/'package.json').read_bytes())
+                    archived, = (home/'homebrew/ugm-spotify-migration').glob('retired-*/ugm-spotify/package.json')
+                    self.assertEqual(archived.read_bytes(), original)
+                else:
+                    self.assertEqual((target/'package.json').read_bytes(), original)
+
+    def test_choices_are_independent_even_when_one_plugin_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            account = types.SimpleNamespace(pw_dir=temp, pw_uid=1234, pw_gid=1234)
+            with mock.patch.object(MODULE.os, 'geteuid', return_value=0), \
+                 mock.patch.object(MODULE.pwd, 'getpwnam', return_value=account), \
+                 mock.patch.object(MODULE, 'loader_present', return_value=True), \
+                 mock.patch.object(MODULE, 'prepare_loader_permissions', return_value=True), \
+                 mock.patch.object(MODULE, 'install_plugin', side_effect=[True, False, True]) as install:
+                with mock.patch.object(MODULE.sys, 'argv', ['helper', 'player', '0', '0', '1']):
+                    self.assertEqual(MODULE.main(), 0)
+                with mock.patch.object(MODULE.sys, 'argv', ['helper', 'player', '0', '1', '1']):
+                    self.assertEqual(MODULE.main(), 1)
+                self.assertEqual([c.args[1] for c in install.call_args_list],
+                                 ['ugm-spotify', 'ugm-options', 'ugm-spotify'])
 
     def test_options_cli_passes_only_master_and_loader_only_does_not_remove(self):
         with tempfile.TemporaryDirectory() as temp:
