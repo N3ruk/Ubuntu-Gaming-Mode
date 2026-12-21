@@ -33,7 +33,7 @@ switching operating systems.
 
 | Tool | What it does |
 | --- | --- |
-| **Sharp Filter** | Choose **SGSR** (Snapdragon Game Super Resolution), **AMD FSR** or **NVIDIA NIS** to upscale and sharpen games displayed above their rendered resolution. |
+| **Sharp Filter** | The default **Sharp** filter uses **SGSR** (Snapdragon Game Super Resolution) instead of **AMD FSR**; you can switch back to FSR or use **NVIDIA NIS** from the add-on. |
 | **Downsampling** | Adjust sharpness when reducing an image rendered above the screen resolution, such as 4K to 1440p. This is UGM’s own Gamescope filter, separate from the upscaling filters. |
 | **Video Output** | Choose which screen Gaming Mode uses without returning to the desktop. |
 | **Non-Steam** | Add shortcuts to external games and apps in your Steam library, with optional Proton for Windows executables. |
