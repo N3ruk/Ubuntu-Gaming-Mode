@@ -1,5 +1,5 @@
 // Runs only inside Steam's SharedJSContext. No DOM patches or native API replacement.
-export async function installHook({ bridgeName, build, verifiedBuild = null, version = '3', applyContract = 'legacy' }) {
+export async function installHook({ bridgeName, build, verifiedBuild = null, version = '3', applyContract = 'legacy', expectedMethods = null, requireIdle = false }) {
   if (window.__UGMClientUpdateHook) {
     if (window.__UGMClientUpdateHook.version !== version) throw Error('Ya hay otro hook UGM cargado');
     return window.__UGMClientUpdateHook.status();
@@ -7,16 +7,24 @@ export async function installHook({ bridgeName, build, verifiedBuild = null, ver
   const u = window.UpdateStore?.m_updater;
   if (!u || u.m_bUpdateStateForced || u.m_spoofer) throw Error('Actualizador no disponible o simulado');
   const reportedBuild = (await SteamClient.System.GetSystemInfo()).nSteamVersion;
+  if (window.UpdateStore?.m_updater !== u || (requireIdle && (
+      u.m_bUpdateStateForced || u.m_spoofer || ![2, 4].includes(u.m_updateState?.state) ||
+      !Array.isArray(u.m_updateState.update_check_results) ||
+      !Array.isArray(u.m_updateState.update_apply_results) ||
+      typeof SteamClient.Updates?.CheckForUpdates !== 'function' ||
+      typeof SteamClient.Updates?.ApplyUpdates !== 'function'))) throw Error('El actualizador de Steam aún no está listo o ha cambiado');
   // Zero is a missing version, never a wildcard for another build. The service
   // supplies verifiedBuild only after hashing the pinned UI AND native client.
   const pinnedFallback = reportedBuild === 0 && verifiedBuild === build;
   if (reportedBuild !== build && !pinnedFallback) throw Error('Build de Steam no compatible');
-  const buildSource = pinnedFallback ? 'pinned-client-files' : 'runtime';
+  const buildSource = pinnedFallback ? 'pinned-client-files' : expectedMethods ? 'runtime-contract' : 'runtime';
   const recheckName = applyContract === 'recheck' ? 'GetRecheckUpdateTypes' : 'GetRecheckAndInstallUpdateTypes';
   const names = ['CheckForUpdates', 'CheckForUpdatesBatched', 'SetUpdateState', 'GetAvailableTypes', recheckName, 'ApplyUpdate'];
   const descriptors = Object.fromEntries(names.map(k => [k, Object.getOwnPropertyDescriptor(u, k)]));
   const original = Object.fromEntries(names.map(k => [k, u[k]]));
   if (names.some(k => typeof original[k] !== 'function' || descriptors[k]?.configurable === false)) throw Error('Contrato del actualizador cambiado');
+  if (expectedMethods && names.some(k => Function.prototype.toString.call(original[k]) !== expectedMethods[k]))
+    throw Error('Contrato de Steam cambiado desde la comprobación');
   const applySource = original.ApplyUpdate.toString();
   const applyCompatible = applyContract === 'legacy'
     ? applySource.includes('pe.add_apply_types(Ve)')
@@ -119,7 +127,9 @@ export async function installHook({ bridgeName, build, verifiedBuild = null, ver
       clearTimeout(item.timer); pending.delete(id);
       reply.ok ? item.resolve(reply.result) : item.reject(Error(reply.error || 'Error de consulta del cliente Steam'));
     },
-    status: () => ({ version, applyContract, reportedBuild, installedBuild: build, buildSource, mode, applying, checks, applications, last, lastError }),
+    status: () => window.UpdateStore?.m_updater === u && names.every(name => u[name] === replacements[name])
+      ? { version, applyContract, reportedBuild, installedBuild: build, buildSource, mode, applying, checks, applications, last, lastError }
+      : null,
     remove() {
       if (applying) throw Error('No desactivar mientras Steam aplica una actualización');
       removed = true;

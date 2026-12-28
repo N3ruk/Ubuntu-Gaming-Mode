@@ -50,3 +50,59 @@ export async function verifyKnownBuild(root = STEAM_ROOT, profiles = BUILD_PROFI
   }
   throw Error('Steam ha cambiado: ningún perfil UI/cliente nativo verificado coincide');
 }
+
+// Keep the contract independent of bundle paths and build numbers. Preserve
+// properties, keywords, literals and punctuation; allow minifier alias changes.
+export const CONTRACT_METHODS = Object.freeze([
+  'CheckForUpdates', 'CheckForUpdatesBatched', 'SetUpdateState',
+  'GetAvailableTypes', 'GetRecheckUpdateTypes', 'ApplyUpdate',
+]);
+const RESERVED = new Set(('async await let const var new function this for of in if else return instanceof typeof void null true false try catch throw do while break continue switch case default delete yield class').split(' '));
+function canonicalMethod(source) {
+  const pattern = /(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|[$A-Z_a-z][$\w]*|\d+(?:\.\d+)?|===|!==|=>|==|!=|\?\.|\?\?|\+=|-=|\+\+|--|&&|\|\||<=|>=|\s+|./gs;
+  const aliases = new Map();
+  let property = false;
+  const tokens = [];
+  for (const token of source.match(pattern) ?? []) {
+    if (/^\s+$/.test(token)) continue;
+    if (!property && /^[$A-Z_a-z][$\w]{0,2}$/.test(token) && !RESERVED.has(token)) {
+      if (!aliases.has(token)) aliases.set(token, aliases.size);
+      tokens.push(['alias', aliases.get(token)]);
+    } else tokens.push(token);
+    property = token === '.' || token === '?.';
+  }
+  return tokens;
+}
+export function contractDigest(methods) {
+  return createHash('sha256').update(JSON.stringify(CONTRACT_METHODS.map(name => canonicalMethod(methods[name])))).digest('hex');
+}
+export const RECHECK_CONTRACT = '1d0a7098394f9d5235b5a47909603e9fc0f912f08a0502079656b4f794abf406';
+
+// This function runs read-only in Steam before any bridge or hook is installed.
+export async function inspectUpdater(names) {
+  const u = window.UpdateStore?.m_updater;
+  const updates = SteamClient.Updates;
+  return {
+    build: (await SteamClient.System.GetSystemInfo()).nSteamVersion,
+    ready: window.UpdateStore?.m_updater === u && !!u && !u.m_bUpdateStateForced && !u.m_spoofer &&
+      [2, 4].includes(u.m_updateState?.state) &&
+      Array.isArray(u.m_updateState.update_check_results) &&
+      Array.isArray(u.m_updateState.update_apply_results) &&
+      typeof updates?.CheckForUpdates === 'function' && typeof updates?.ApplyUpdates === 'function',
+    methods: Object.fromEntries(names.map(name => [name,
+      typeof u?.[name] === 'function' ? Function.prototype.toString.call(u[name]) : null])),
+  };
+}
+
+export async function selectProfile(observed, root = STEAM_ROOT, expectedDigest = RECHECK_CONTRACT) {
+  if (!observed.ready) throw Error('Esperando a que el actualizador de Steam esté listo e inactivo');
+  const build = observed.build;
+  if (!Number.isSafeInteger(build) || build < 0) throw Error('Versión de Steam no disponible');
+  if (build > 0 && CONTRACT_METHODS.every(name => typeof observed.methods?.[name] === 'string' &&
+      !/[\r\n\u2028\u2029]/.test(observed.methods[name])) &&
+      contractDigest(observed.methods) === expectedDigest) {
+    return { build, applyContract: 'recheck', expectedMethods: observed.methods, verifiedBuild: null };
+  }
+  const known = await verifyKnownBuild(root, BUILD_PROFILES.filter(p => build === 0 || p.build === build));
+  return { ...known, verifiedBuild: known.build };
+}

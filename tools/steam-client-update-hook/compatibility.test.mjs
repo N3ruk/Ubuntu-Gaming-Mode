@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { verifyPinnedBuild, verifyKnownBuild, BUILD_PROFILES, PINNED_FILES } from './compatibility.mjs';
+import { verifyPinnedBuild, verifyKnownBuild, BUILD_PROFILES, PINNED_FILES, CONTRACT_METHODS, contractDigest, selectProfile } from './compatibility.mjs';
 import { SUPPORTED_BUILD } from './backend.mjs';
 
 async function fixture(t) {
@@ -73,4 +73,35 @@ test('Split Steam UI no longer needs sp.js but requires every UI and native pin'
     await assert.rejects(verifyKnownBuild(root,profiles),/ningún perfil/);
     await fs.writeFile(file,'split fixture '+name);
   }
+});
+
+function sampleMethods(alias = 'a') {
+  return Object.fromEntries(CONTRACT_METHODS.map(name =>
+    [name, `${name}(${alias}){return SteamClient.Updates?.${name}(${alias},1);` + '}']));
+}
+test('A later reported build with the same contract works without installed-file pins', async t => {
+  const {root}=await fixture(t);
+  const methods=sampleMethods('mN');
+  const digest=contractDigest(sampleMethods('e'));
+  const profile=await selectProfile({build:1799999999,ready:true,methods},root,digest);
+  assert.deepEqual(profile,{build:1799999999,applyContract:'recheck',expectedMethods:methods,verifiedBuild:null});
+});
+test('Changes in method behavior do not pass as minifier renames', async t => {
+  const {root}=await fixture(t);
+  const baseline=sampleMethods();
+  const digest=contractDigest(baseline);
+  for (const apply of [baseline.ApplyUpdate.replace(',1',',2'),
+    baseline.ApplyUpdate.replace('.ApplyUpdate(','.Unexpected('),
+    baseline.ApplyUpdate.replace('return','throw'),
+    baseline.ApplyUpdate.replace('return ','return\n')]) {
+    const methods={...baseline,ApplyUpdate:apply};
+    await assert.rejects(selectProfile({build:1799999999,ready:true,methods},root,digest),/ningún perfil/);
+  }
+});
+test('A matching contract waits for readiness and cannot guess a zero/invalid build', async t => {
+  const {root}=await fixture(t);
+  const methods=sampleMethods(), digest=contractDigest(methods);
+  await assert.rejects(selectProfile({build:1799999999,ready:false,methods},root,digest),/listo e inactivo/);
+  await assert.rejects(selectProfile({build:0,ready:true,methods},root,digest),/ningún perfil/);
+  await assert.rejects(selectProfile({build:null,ready:true,methods},root,digest),/no disponible/);
 });

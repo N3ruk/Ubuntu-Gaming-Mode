@@ -1,15 +1,20 @@
 # UGM Steam client update hook
 
 Independent of Decky and the other hook. Requires Node.js >=22.
-This checkout supports native Steam builds **1792618285**, **1794536281** and **1797451042**
-with pinned hashes and per-build API contracts. Build 1797451042 pins the split UI bundle
-instead of `sp.js`. Unknown clients are rejected. No Steam files are patched.
+The service monitors Steam's SharedJSContext while UGM is running. After Steam
+restarts, it waits for the updater to be ready and idle, then installs the hook
+again. It does not watch downloads or modify Steam files.
 
-The newer steamrt64 profile uses `GetRecheckUpdateTypes` and the separate
-apply/recheck/callback arguments. Only CLIENT=1 is applied; OS/BIOS recheck lists
-remain empty. Both runtime and version-zero fallback retain full-file pin checks.
+For a positive runtime build, the service can recognize the reviewed steamrt64
+contract independently of UI bundle paths and version numbers. The fingerprint
+covers the relevant live method bodies, allowing minified alias changes. An
+unrecognized contract is refused unless it matches a legacy pinned profile.
+Version zero still requires the installed UI and native file pins. This is a
+compatibility check, not a guarantee against future changes to Valve's API.
 
-Queries the official branch manifest and calls Steam's native client-only update path. A reported build 0 is identified only through pinned file hashes.
+The hook queries the official branch manifest and calls Steam's native update
+path only on user action. The steamrt64 path passes CLIENT=1 and an empty OS/BIOS
+recheck list. Reconnecting does not start an update or restart Steam.
 
 ## Packaged lifecycle
 

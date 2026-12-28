@@ -203,3 +203,14 @@ test('New native API also accepts a legacy caller callback, without treating it 
   assert.deepEqual(Array.from(r.u.GetRecheckUpdateTypes()),[]);
   assert.deepEqual(r.calls.nativeApply.map(x=>Array.from(x)),[[1]]);assert.equal(errors.length,0);
 });
+
+test('A replaced Steam updater is no longer treated as attached', async () => {
+  const r=runtime();
+  await r.install();
+  const hook=r.window.__UGMClientUpdateHook;
+  r.window.UpdateStore.m_updater = runtime().u;
+  assert.equal(hook.status(),null);
+  hook.remove();
+  assert.equal(r.window.__UGMClientUpdateHook,undefined);
+  assert.equal(Object.hasOwn(r.u,'ApplyUpdate'),false);
+});
